@@ -171,6 +171,27 @@ export const removeFromUserPantry = mutation({
   },
 });
 
+// Remove all ingredients from user's pantry
+export const clearUserPantry = mutation({
+  args: {
+    userId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const pantryItems = await ctx.db
+      .query("userPantry")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .collect();
+
+    // Delete all pantry items for this user
+    await Promise.all(
+      pantryItems.map(item => ctx.db.delete(item._id))
+    );
+
+    console.log(`Cleared ${pantryItems.length} ingredients from user ${args.userId}'s pantry`);
+    return { success: true, deletedCount: pantryItems.length };
+  },
+});
+
 // Log API usage for monitoring
 export const logApiUsage = mutation({
   args: {

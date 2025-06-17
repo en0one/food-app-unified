@@ -96,7 +96,7 @@ export async function findRecipesByIngredients(ingredients: string[], userId?: s
           servings: recipe.servings || 3,
           readyInMinutes: recipe.readyInMinutes || 30,
           summary: recipe.summary || "Delicious recipe",
-          instructions: recipe.instructions?.map((inst: any) => inst.step) || [],
+          instructions: (recipe.instructions?.map((inst: any) => inst.step) || []).filter((instruction: string) => instruction && instruction !== 'undefined'),
           extendedIngredients: recipe.extendedIngredients?.map((ing: any) => ({
             id: ing.id,
             name: ing.name,

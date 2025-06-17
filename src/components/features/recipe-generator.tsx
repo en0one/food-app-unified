@@ -1,27 +1,33 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChefHat, Clock, Users, Star, Sparkles, Heart, BookOpen, Trash2 } from "lucide-react";
+import { ChefHat, Clock, Users, Star, Sparkles, Heart, BookOpen, Trash2, Settings } from "lucide-react";
 import { findRecipesByIngredients } from "@/lib/spoonacular-client";
-import { generateRecipeWithGemini, shouldUseGeminiFallback } from "@/lib/gemini";
 import { RecipeStore } from "@/lib/recipe-store";
-import { useTranslation } from "@/lib/i18n";
 import { GlobalRecipe } from "@/types";
+import { RecipeDetailDialog } from "./recipe-detail-dialog";
 
 interface RecipeGeneratorProps {
   userId: string;
 }
 
 export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
-  const { t } = useTranslation();
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedRecipes, setGeneratedRecipes] = useState<GlobalRecipe[]>([]);
   const [apiSource, setApiSource] = useState<"cache" | "api" | null>(null);
+  const [selectedRecipe, setSelectedRecipe] = useState<GlobalRecipe | null>(null);
+  
+  // Meal type selection
+  const [selectedMealTypes, setSelectedMealTypes] = useState({
+    breakfast: true,
+    lunch: true,
+    dinner: true
+  });
   
   // Cargar recetas guardadas al montar el componente
   useEffect(() => {
@@ -35,6 +41,9 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
   // Convex queries and mutations
   const userPantry = useQuery(api.ingredients.getUserPantry, { userId });
   const addToUserRecipes = useMutation(api.recipes.addToUserRecipes);
+  
+  // New diverse recipe generation
+  const generateDiverseRecipes = useAction(api.actions.generateDiverseRecipes);
 
   // Get ingredients from pantry for recipe generation
   const getIngredientNames = (): string[] => {
@@ -44,7 +53,15 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
       .map(item => item.ingredient!.name);
   };
 
-  // Generate recipes using available ingredients
+  // Toggle meal type selection
+  const toggleMealType = (mealType: keyof typeof selectedMealTypes) => {
+    setSelectedMealTypes(prev => ({
+      ...prev,
+      [mealType]: !prev[mealType]
+    }));
+  };
+
+  // Generate diverse recipes with meal types
   const handleGenerateRecipes = async () => {
     const ingredientNames = getIngredientNames();
     
@@ -53,47 +70,48 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
       return;
     }
 
+    const selectedTypes = Object.entries(selectedMealTypes)
+      .filter(([, selected]) => selected)
+      .map(([type]) => type);
+
+    if (selectedTypes.length === 0) {
+      alert("Please select at least one meal type!");
+      return;
+    }
+
     setIsGenerating(true);
     setGeneratedRecipes([]);
     setApiSource(null);
 
     try {
-      // First try Spoonacular
-      console.log("Attempting to generate recipes with Spoonacular...");
+      console.log(`🚀 Generating diverse recipes for: ${selectedTypes.join(', ')}`);
+      
+      // First try to get existing recipes from Spoonacular
       const spoonacularResult = await findRecipesByIngredients(ingredientNames, userId);
+      let allRecipes = spoonacularResult.recipes || [];
       
-      let recipes = spoonacularResult.recipes;
-      let source = spoonacularResult.source;
-
-      // If Spoonacular doesn't return enough recipes, use Gemini as fallback
-      if (shouldUseGeminiFallback(recipes)) {
-        console.log("Using Gemini as fallback for recipe generation...");
-        try {
-          const geminiResult = await generateRecipeWithGemini(ingredientNames, userId);
-          
-          // Combine results if we have some from Spoonacular
-          if (recipes.length > 0) {
-            recipes = [...recipes, ...geminiResult.recipes];
-            source = "api"; // Primary source
-          } else {
-            recipes = geminiResult.recipes;
-            source = geminiResult.source === "cache" ? "cache" : "api";
-          }
-        } catch (geminiError) {
-          console.error("Gemini fallback failed:", geminiError);
-          // Continue with just Spoonacular results
-        }
-      }
-
-      setGeneratedRecipes(recipes as GlobalRecipe[]);
-      setApiSource(source as any);
+      // Always use Gemini to generate more diverse recipes with meal types
+      console.log("🤖 Generating diverse recipes with Gemini...");
+      const geminiResult = await generateDiverseRecipes({
+        ingredients: ingredientNames,
+        mealTypes: selectedTypes,
+        targetCount: 15, // Target 15 recipes
+        userId
+      });
       
-      // Guardar recetas en localStorage
-      if (recipes.length > 0) {
-        RecipeStore.saveGeneratedRecipes(userId, recipes as GlobalRecipe[]);
+      // Combine and limit to 15 recipes
+      allRecipes = [...allRecipes, ...geminiResult.recipes];
+      allRecipes = allRecipes.slice(0, 15);
+
+      setGeneratedRecipes(allRecipes as GlobalRecipe[]);
+      setApiSource("api");
+      
+      // Save recipes to localStorage
+      if (allRecipes.length > 0) {
+        RecipeStore.saveGeneratedRecipes(userId, allRecipes as GlobalRecipe[]);
       }
       
-      if (recipes.length === 0) {
+      if (allRecipes.length === 0) {
         alert("No recipes found with your current ingredients. Try adding more ingredients!");
       }
 
@@ -110,7 +128,7 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
     try {
       await addToUserRecipes({
         userId,
-        recipeId: recipe._id as any,
+        recipeId: recipe._id as string,
         status,
       });
       
@@ -121,7 +139,7 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
     }
   };
   
-  // Limpiar recetas guardadas
+  // Clear generated recipes
   const handleClearRecipes = () => {
     setGeneratedRecipes([]);
     setApiSource(null);
@@ -134,7 +152,7 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
     
     const sourceConfig = {
       cache: { label: "📦 From Cache", variant: "default" as const },
-      api: { label: "🌐 API Generated", variant: "secondary" as const },
+      api: { label: "🌐 Freshly Generated", variant: "secondary" as const },
     };
     
     return sourceConfig[apiSource];
@@ -186,6 +204,36 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
             </div>
           )}
 
+          {/* Meal Type Selection */}
+          {ingredientNames.length > 0 && (
+            <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+              <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                <Settings className="w-4 h-4" />
+                Select Meal Types
+              </h4>
+              <div className="flex flex-wrap gap-3">
+                {Object.entries(selectedMealTypes).map(([mealType, isSelected]) => (
+                  <label key={mealType} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleMealType(mealType as keyof typeof selectedMealTypes)}
+                      className="rounded border-gray-300 text-orange-500 focus:ring-orange-500"
+                    />
+                    <span className="capitalize font-medium text-gray-700">
+                      {mealType === 'breakfast' ? '🌅 Breakfast' : 
+                       mealType === 'lunch' ? '☀️ Lunch' : 
+                       '🌙 Dinner'}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-sm text-gray-600 mt-2">
+                We'll generate ~15 recipes (3 servings each) across your selected meal types
+              </p>
+            </div>
+          )}
+
           {/* Generate Button */}
           <Button
             onClick={handleGenerateRecipes}
@@ -196,12 +244,12 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
             {isGenerating ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Generating Recipes...
+                Generating Diverse Recipes...
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4 mr-2" />
-                Generate Recipes
+                Generate 15 Diverse Recipes
               </>
             )}
           </Button>
@@ -215,7 +263,7 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5" />
-                {t('recipeResults')} ({generatedRecipes.length})
+                Generated Recipes ({generatedRecipes.length})
               </CardTitle>
               <div className="flex items-center gap-2">
                 {getSourceBadge() && (
@@ -235,91 +283,98 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
               </div>
             </div>
             <CardDescription>
-              {t('recipeResults')}
+              Click on any recipe to view full details, ingredients, and instructions
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {generatedRecipes.map((recipe) => (
                 <div
                   key={recipe._id}
-                  className="border rounded-lg p-4 hover:shadow-lg transition-shadow bg-white"
+                  onClick={() => setSelectedRecipe(recipe)}
+                  className="border rounded-lg p-4 hover:shadow-lg transition-all duration-200 bg-white cursor-pointer hover:scale-105 h-[400px] flex flex-col"
                 >
-                                      {/* Recipe Image */}
-                    <div className="aspect-video bg-gray-100 rounded-lg mb-4 overflow-hidden">
-                      <img
-                        src={recipe.image || "/placeholder-recipe.svg"}
-                        alt={recipe.title || "Recipe"}
-                        className="w-full h-full object-cover"
-                      />
+                  {/* Recipe Image */}
+                  <div className="aspect-square bg-gray-100 rounded-lg mb-3 overflow-hidden flex-shrink-0">
+                    <img
+                      src={recipe.image || "/placeholder-recipe.svg"}
+                      alt={recipe.title || "Recipe"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+
+                  {/* Recipe Info - Flex grow to fill space */}
+                  <div className="space-y-2 flex-grow flex flex-col">
+                    <h3 className="font-semibold text-sm line-clamp-2 flex-shrink-0">{recipe.title || "Delicious Recipe"}</h3>
+                    
+                    {/* Metadata */}
+                    <div className="flex items-center gap-3 text-xs text-gray-600 flex-shrink-0">
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        {recipe.readyInMinutes || 30}min
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Users className="w-3 h-3" />
+                        {recipe.servings || 3}
+                      </div>
+                      {recipe.healthScore && (
+                        <div className="flex items-center gap-1">
+                          <Star className="w-3 h-3" />
+                          {recipe.healthScore}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Recipe Info */}
-                    <div className="space-y-3">
-                      <h3 className="font-semibold text-lg line-clamp-2">{recipe.title || "Delicious Recipe"}</h3>
-                      
-                      {/* Metadata */}
-                      <div className="flex items-center gap-4 text-sm text-gray-600">
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {recipe.readyInMinutes || 30} min
+                    {/* Nutrition Summary */}
+                    {recipe.nutrition && (
+                      <div className="bg-gray-50 rounded p-2 text-xs flex-shrink-0">
+                        <div className="grid grid-cols-2 gap-1">
+                          <span><strong>Cals:</strong> {Math.round(recipe.nutrition.calories / (recipe.servings || 3))}</span>
+                          <span><strong>Protein:</strong> {Math.round(recipe.nutrition.protein / (recipe.servings || 3))}g</span>
+                          <span><strong>Carbs:</strong> {Math.round(recipe.nutrition.carbs / (recipe.servings || 3))}g</span>
+                          <span><strong>Fat:</strong> {Math.round(recipe.nutrition.fat / (recipe.servings || 3))}g</span>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Users className="w-4 h-4" />
-                          {recipe.servings || 3} servings
-                        </div>
-                        {recipe.healthScore && (
-                          <div className="flex items-center gap-1">
-                            <Star className="w-4 h-4" />
-                            {recipe.healthScore}
-                          </div>
-                        )}
                       </div>
+                    )}
 
                     {/* Tags */}
-                    <div className="flex flex-wrap gap-1">
-                      {recipe.cuisines && recipe.cuisines.length > 0 ? (
-                        recipe.cuisines.slice(0, 2).map((cuisine) => (
-                          <Badge key={cuisine} variant="secondary" className="text-xs">
-                            {cuisine}
+                    <div className="flex flex-wrap gap-1 flex-shrink-0">
+                      {recipe.dishTypes && recipe.dishTypes.length > 0 ? (
+                        recipe.dishTypes.slice(0, 2).map((type) => (
+                          <Badge key={type} variant="secondary" className="text-xs px-2 py-0.5">
+                            {type}
                           </Badge>
                         ))
                       ) : (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="text-xs px-2 py-0.5">
                           General
                         </Badge>
                       )}
-                      {recipe.diets && recipe.diets.length > 0 && (
-                        recipe.diets.slice(0, 1).map((diet) => (
-                          <Badge key={diet} variant="outline" className="text-xs">
-                            {diet}
-                          </Badge>
-                        ))
-                      )}
                     </div>
 
-                    {/* Summary */}
-                    <p className="text-sm text-gray-600 line-clamp-3">
-                      {recipe.summary ? recipe.summary.replace(/<[^>]*>/g, '') : 'Delicious recipe made with your ingredients'} {/* Remove HTML tags */}
-                    </p>
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-2 pt-2">
+                    {/* Action Buttons - Always at bottom */}
+                    <div className="flex gap-2 pt-2 mt-auto">
                       <Button
                         size="sm"
-                        onClick={() => handleAddToCollection(recipe, 'to_cook')}
-                        className="flex-1 bg-blue-500 hover:bg-blue-600"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCollection(recipe, 'to_cook');
+                        }}
+                        className="flex-1 bg-blue-500 hover:bg-blue-600 text-xs"
                       >
-                        <BookOpen className="w-4 h-4 mr-1" />
-                        Cook Later
+                        <BookOpen className="w-3 h-3 mr-1" />
+                        Cook
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleAddToCollection(recipe, 'favorite')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCollection(recipe, 'favorite');
+                        }}
                         className="text-red-500 hover:text-red-700 hover:bg-red-50"
                       >
-                        <Heart className="w-4 h-4" />
+                        <Heart className="w-3 h-3" />
                       </Button>
                     </div>
                   </div>
@@ -329,6 +384,14 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* Recipe Detail Dialog */}
+      <RecipeDetailDialog
+        recipe={selectedRecipe}
+        isOpen={!!selectedRecipe}
+        onClose={() => setSelectedRecipe(null)}
+        onAddToCollection={handleAddToCollection}
+      />
     </div>
   );
 } 

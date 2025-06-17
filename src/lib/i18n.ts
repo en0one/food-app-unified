@@ -5,6 +5,7 @@ export interface Translations {
   virtualPantry: string;
   recipeGenerator: string;
   myCollection: string;
+  appDescription: string;
   
   // Pantry
   addIngredients: string;
@@ -73,6 +74,10 @@ export interface Translations {
   remove: string;
   save: string;
   cancel: string;
+  clearAll: string;
+  confirmClearPantry: string;
+  clearedPantry: string;
+  errorClearingPantry: string;
   
   // Categories
   meat: string;
@@ -99,6 +104,7 @@ const translations: Record<Language, Translations> = {
     virtualPantry: 'Despensa Virtual',
     recipeGenerator: 'Generador de Recetas',
     myCollection: 'Mi Colección',
+    appDescription: 'Tu gestor inteligente de recetas y compañero culinario',
     
     // Pantry
     addIngredients: 'Agregar Ingredientes',
@@ -167,6 +173,10 @@ const translations: Record<Language, Translations> = {
     remove: 'Eliminar',
     save: 'Guardar',
     cancel: 'Cancelar',
+    clearAll: 'Limpiar Todo',
+    confirmClearPantry: '¿Estás seguro de que quieres eliminar todos los',
+    clearedPantry: 'Se eliminaron',
+    errorClearingPantry: 'Error al limpiar la despensa',
     
     // Categories
     meat: 'Carnes',
@@ -192,6 +202,7 @@ const translations: Record<Language, Translations> = {
     virtualPantry: 'Virtual Pantry',
     recipeGenerator: 'Recipe Generator',
     myCollection: 'My Collection',
+    appDescription: 'Your intelligent recipe manager and culinary companion',
     
     // Pantry
     addIngredients: 'Add Ingredients',
@@ -260,6 +271,10 @@ const translations: Record<Language, Translations> = {
     remove: 'Remove',
     save: 'Save',
     cancel: 'Cancel',
+    clearAll: 'Clear All',
+    confirmClearPantry: 'Are you sure you want to delete all',
+    clearedPantry: 'Cleared',
+    errorClearingPantry: 'Error clearing pantry',
     
     // Categories
     meat: 'Meat',
