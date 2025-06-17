@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🍳 Recetify - Your Recipe Manager
 
-## Getting Started
+A modern recipe management application built with Next.js, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+## ✨ Features
 
+- 📝 **Organize** - Keep all your recipes organized in one place
+- 🔍 **Discover** - Find new recipes based on your preferences  
+- 👥 **Share** - Share your favorite recipes with others
+- 🎨 **Modern UI** - Beautiful interface with Shadcn/ui components
+- 📱 **Responsive** - Works perfectly on all devices
+
+## 🚀 Tech Stack
+
+- **Framework**: Next.js 15.3.3 with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS v4
+- **UI Components**: Shadcn/ui
+- **Backend**: Supabase (ready to configure)
+- **Deployment**: Vercel (ready to deploy)
+
+## 🛠️ Getting Started
+
+1. **Clone the repository**
+```bash
+git clone <repository-url>
+cd recetify
+```
+
+2. **Install dependencies**
+```bash
+npm install
+```
+
+3. **Set up environment variables**
+```bash
+cp .env.local.example .env.local
+# Edit .env.local with your configuration
+```
+
+4. **Run the development server**
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📚 Available Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` - Start development server with Turbopack
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
 
-## Learn More
+## 📁 Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+recetify/
+├── src/
+│   ├── app/                 # Next.js App Router pages
+│   │   ├── globals.css     # Global styles
+│   │   ├── layout.tsx      # Root layout
+│   │   └── page.tsx        # Home page
+│   ├── components/         # Reusable components
+│   │   ├── ui/            # Shadcn/ui components
+│   │   └── features/      # Feature-specific components
+│   ├── lib/               # Utilities and configurations
+│   │   └── utils.ts       # Helper functions
+│   └── types/             # TypeScript type definitions
+├── docs/                  # Project documentation
+├── public/               # Static assets
+└── ...config files
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🔧 Development Guidelines
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Code Language**: All code must be written in English
+- **TypeScript**: Strict typing is enabled
+- **ESLint**: Follow the configured rules
+- **Components**: Use Shadcn/ui components when possible
 
-## Deploy on Vercel
+## 📖 Documentation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [Development Guide](./docs/development.md) - Detailed development instructions
+- [Project Overview](./docs/README.md) - Project architecture and features
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🚀 Deployment
+
+This project is ready to deploy on Vercel:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=<your-repository-url>)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+Built with ❤️ using Next.js and modern web technologies.

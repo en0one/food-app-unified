@@ -1,103 +1,234 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PantrySearch } from "@/components/features/pantry-search";
+import { RecipeGenerator } from "@/components/features/recipe-generator";
+import { RecipeList } from "@/components/features/recipe-list";
+import { ChefHat, ShoppingCart, Sparkles, BookOpen, Globe } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [activeTab, setActiveTab] = useState<"pantry" | "recipes" | "collection">("pantry");
+  const [isMounted, setIsMounted] = useState(false);
+  const { t, currentLanguage, setLanguage } = useTranslation();
+  
+  // Temporary userId for testing (will be replaced with authentication later)
+  const userId = "test-user-1";
+  
+  // Fix hydration mismatch for language selector
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-red-50">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <div></div>
+            <h1 className="text-4xl sm:text-5xl font-bold text-gray-900">
+              🍳 Recetify
+            </h1>
+            <div className="flex items-center gap-2">
+              {isMounted && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLanguage(currentLanguage === 'es' ? 'en' : 'es')}
+                  className="text-xs"
+                >
+                  <Globe className="w-3 h-3 mr-1" />
+                  {currentLanguage === 'es' ? 'ES' : 'EN'}
+                </Button>
+              )}
+            </div>
+          </div>
+          <p className="text-lg sm:text-xl text-gray-600 mb-8">
+            Your intelligent recipe manager and culinary companion
+          </p>
+          
+          {/* Tab Navigation */}
+          <div className="flex justify-center mb-8">
+            <div className="bg-white rounded-lg p-1 shadow-sm border">
+              <Button
+                variant={activeTab === "pantry" ? "default" : "ghost"}
+                onClick={() => setActiveTab("pantry")}
+                className={`px-6 py-2 ${
+                  activeTab === "pantry" 
+                    ? "bg-orange-500 hover:bg-orange-600 text-white" 
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                {t('virtualPantry')}
+              </Button>
+              <Button
+                variant={activeTab === "recipes" ? "default" : "ghost"}
+                onClick={() => setActiveTab("recipes")}
+                className={`px-6 py-2 ml-1 ${
+                  activeTab === "recipes" 
+                    ? "bg-orange-500 hover:bg-orange-600 text-white" 
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                <ChefHat className="w-4 h-4 mr-2" />
+                {t('recipeGenerator')}
+              </Button>
+              <Button
+                variant={activeTab === "collection" ? "default" : "ghost"}
+                onClick={() => setActiveTab("collection")}
+                className={`px-6 py-2 ml-1 ${
+                  activeTab === "collection" 
+                    ? "bg-orange-500 hover:bg-orange-600 text-white" 
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                <BookOpen className="w-4 h-4 mr-2" />
+                {t('myCollection')}
+              </Button>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Content based on active tab */}
+        <div className="transition-all duration-300">
+          {activeTab === "pantry" && (
+            <PantrySearch userId={userId} />
+          )}
+          
+          {activeTab === "recipes" && (
+            <RecipeGenerator userId={userId} />
+          )}
+          
+          {activeTab === "collection" && (
+            <RecipeList userId={userId} />
+          )}
+        </div>
+
+        {/* Features Info (shown on pantry tab) */}
+        {activeTab === "pantry" && (
+          <div className="mt-12 grid md:grid-cols-3 gap-6">
+            <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-orange-700">
+                  <ShoppingCart className="w-5 h-5" />
+                  Smart Pantry
+                </CardTitle>
+                <CardDescription>
+                  Add ingredients with intelligent search and categorization
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600">
+                  Our system uses Spoonacular API to provide accurate ingredient data
+                  with images, categories, and nutritional information.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/70 backdrop-blur-sm border-blue-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-blue-700">
+                  <ChefHat className="w-5 h-5" />
+                  Recipe Generation
+                </CardTitle>
+                <CardDescription>
+                  Generate recipes based on your available ingredients
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600">
+                  Combines Spoonacular database with AI-powered Gemini to create
+                  personalized recipes just for you.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/70 backdrop-blur-sm border-green-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-green-700">
+                  <Sparkles className="w-5 h-5" />
+                  Smart Caching
+                </CardTitle>
+                <CardDescription>
+                  Lightning-fast responses with intelligent API optimization
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600">
+                  Our caching system saves API calls and provides instant results
+                  for previously searched ingredients and recipes.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Tech Stack Info */}
+        <Card className="mt-8 bg-white/50 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle>Built with Modern Technologies</CardTitle>
+            <CardDescription>
+              Powered by the latest web development tools and AI APIs
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+              <div className="text-center">
+                <div className="font-semibold">Next.js 15</div>
+                <div className="text-gray-600">React Framework</div>
+              </div>
+              <div className="text-center">
+                <div className="font-semibold">Convex</div>
+                <div className="text-gray-600">Real-time Database</div>
+              </div>
+              <div className="text-center">
+                <div className="font-semibold">Spoonacular</div>
+                <div className="text-gray-600">Recipe API</div>
+              </div>
+              <div className="text-center">
+                <div className="font-semibold">Gemini AI</div>
+                <div className="text-gray-600">Recipe Generation</div>
+              </div>
+              <div className="text-center">
+                <div className="font-semibold">Shadcn/ui</div>
+                <div className="text-gray-600">UI Components</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Quick Start Guide */}
+        {activeTab === "pantry" && (
+          <Card className="mt-6 bg-gradient-to-r from-orange-100 to-red-100 border-orange-200">
+            <CardHeader>
+              <CardTitle className="text-orange-800">🚀 Quick Start Guide</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-3 gap-4 text-sm">
+                <div className="text-center">
+                  <div className="bg-orange-500 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-2 font-bold">1</div>
+                  <div className="font-medium">Add Ingredients</div>
+                  <div className="text-gray-700">Search and add ingredients to your virtual pantry</div>
+                </div>
+                <div className="text-center">
+                  <div className="bg-orange-500 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-2 font-bold">2</div>
+                  <div className="font-medium">Generate Recipes</div>
+                  <div className="text-gray-700">Switch to Recipe Generator and create meals</div>
+                </div>
+                <div className="text-center">
+                  <div className="bg-orange-500 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-2 font-bold">3</div>
+                  <div className="font-medium">Save & Cook</div>
+                  <div className="text-gray-700">Add recipes to your cooking list or favorites</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
