@@ -13,7 +13,7 @@ import { useTranslation, translateCategory } from "@/lib/i18n";
 import { Id } from "../../../convex/_generated/dataModel";
 
 interface PantrySearchProps {
-  userId: string;
+  userId: string | null;
 }
 
 export function PantrySearch({ userId }: PantrySearchProps) {
@@ -29,8 +29,8 @@ export function PantrySearch({ userId }: PantrySearchProps) {
     setIsMounted(true);
   }, []);
 
-  // Convex queries, mutations and actions
-  const userPantry = useQuery(api.ingredients.getUserPantry, { userId });
+  // Convex queries, mutations and actions - skip if no userId
+  const userPantry = useQuery(api.ingredients.getUserPantry, userId ? { userId } : "skip");
   const addToPantry = useMutation(api.ingredients.addToUserPantry);
   const removeFromPantry = useMutation(api.ingredients.removeFromUserPantry);
 
@@ -54,7 +54,13 @@ export function PantrySearch({ userId }: PantrySearchProps) {
 
   // Process ingredients intelligently with local cache optimization
   const handleAddIngredients = async () => {
-    if (!inputValue.trim() || isProcessing) return;
+    if (!inputValue.trim() || isProcessing || !userId) {
+      if (!userId) {
+        setFeedbackMessage("❌ Please sign in to add ingredients to your pantry");
+        setTimeout(() => setFeedbackMessage(""), 3000);
+      }
+      return;
+    }
 
     setIsProcessing(true);
     setFeedbackMessage("");
@@ -202,6 +208,7 @@ export function PantrySearch({ userId }: PantrySearchProps) {
 
   // Remove ingredient from pantry
   const handleRemoveFromPantry = async (pantryItemId: string) => {
+    if (!userId) return;
     try {
       await removeFromPantry({
         userId,
@@ -214,7 +221,7 @@ export function PantrySearch({ userId }: PantrySearchProps) {
 
   // Clear all ingredients from pantry
   const handleClearAllPantry = async () => {
-    if (!userPantry || userPantry.length === 0) return;
+    if (!userPantry || userPantry.length === 0 || !userId) return;
     
     const confirmClear = confirm(
       `${t('confirmClearPantry')} ${userPantry.length} ${userPantry.length === 1 ? t('ingredient') : t('ingredients')}?`

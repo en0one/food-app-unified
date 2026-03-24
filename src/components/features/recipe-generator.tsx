@@ -13,7 +13,7 @@ import { GlobalRecipe } from "@/types";
 import { RecipeDetailDialog } from "./recipe-detail-dialog";
 
 interface RecipeGeneratorProps {
-  userId: string;
+  userId: string | null;
 }
 
 export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
@@ -38,8 +38,8 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
     }
   }, [userId]);
 
-  // Convex queries and mutations
-  const userPantry = useQuery(api.ingredients.getUserPantry, { userId });
+  // Convex queries and mutations - skip if no userId
+  const userPantry = useQuery(api.ingredients.getUserPantry, userId ? { userId } : "skip");
   const addToUserRecipes = useMutation(api.recipes.addToUserRecipes);
   
   // New diverse recipe generation
@@ -63,6 +63,11 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
 
   // Generate diverse recipes with meal types
   const handleGenerateRecipes = async () => {
+    if (!userId) {
+      alert("Please sign in to generate recipes!");
+      return;
+    }
+    
     const ingredientNames = getIngredientNames();
     
     if (ingredientNames.length === 0) {
@@ -125,6 +130,10 @@ export function RecipeGenerator({ userId }: RecipeGeneratorProps) {
 
   // Add recipe to user's collection
   const handleAddToCollection = async (recipe: GlobalRecipe, status: 'to_cook' | 'favorite') => {
+    if (!userId) {
+      alert("Please sign in to add recipes to your collection!");
+      return;
+    }
     try {
       await addToUserRecipes({
         userId,

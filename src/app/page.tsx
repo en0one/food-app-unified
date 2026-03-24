@@ -7,14 +7,16 @@ import { RecipeGenerator } from "@/components/features/recipe-generator";
 import { RecipeList } from "@/components/features/recipe-list";
 import { ChefHat, ShoppingCart, BookOpen, Globe } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<"pantry" | "recipes" | "collection">("pantry");
   const [isMounted, setIsMounted] = useState(false);
   const { t, currentLanguage, setLanguage } = useTranslation();
+  const { user, isLoaded } = useUser();
   
-  // Temporary userId for testing (will be replaced with authentication later)
-  const userId = "test-user-1";
+  // Get userId from Clerk auth
+  const userId = user?.id || null;
   
   // Fix hydration mismatch for language selector
   useEffect(() => {
@@ -42,6 +44,19 @@ export default function Home() {
                   <Globe className="w-3 h-3 mr-1" />
                   {currentLanguage === 'es' ? 'ES' : 'EN'}
                 </Button>
+              )}
+              {isLoaded && (
+                <div className="ml-2">
+                  {user ? (
+                    <UserButton afterSignOutUrl="/" />
+                  ) : (
+                    <SignInButton mode="modal">
+                      <Button variant="outline" size="sm" className="text-xs">
+                        Sign In
+                      </Button>
+                    </SignInButton>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -78,18 +93,32 @@ export default function Home() {
               </Button>
               <Button
                 variant={activeTab === "collection" ? "default" : "ghost"}
-                onClick={() => setActiveTab("collection")}
+                onClick={() => {
+                  if (!user) {
+                    // Show sign in prompt or redirect
+                    return;
+                  }
+                  setActiveTab("collection");
+                }}
                 className={`px-6 py-2 ml-1 ${
                   activeTab === "collection" 
                     ? "bg-orange-500 hover:bg-orange-600 text-white" 
                     : "text-gray-600 hover:text-gray-900"
-                }`}
+                } ${!user ? "opacity-50 cursor-not-allowed" : ""}`}
+                disabled={!user}
               >
                 <BookOpen className="w-4 h-4 mr-2" />
                 {t('myCollection')}
               </Button>
             </div>
           </div>
+          {!user && activeTab === "collection" && (
+            <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-blue-700">
+                Please sign in to view your recipe collection.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Content based on active tab */}
@@ -102,7 +131,7 @@ export default function Home() {
             <RecipeGenerator userId={userId} />
           )}
           
-          {activeTab === "collection" && (
+          {activeTab === "collection" && user && (
             <RecipeList userId={userId} />
           )}
         </div>

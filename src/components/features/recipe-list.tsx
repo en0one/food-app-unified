@@ -20,7 +20,7 @@ import { RecipeCard } from "./recipe-card";
 import { useTranslation } from "@/lib/i18n";
 
 interface RecipeListProps {
-  userId: string;
+  userId: string | null;
 }
 
 export function RecipeList({ userId }: RecipeListProps) {
@@ -28,8 +28,8 @@ export function RecipeList({ userId }: RecipeListProps) {
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'to_cook' | 'cooked' | 'favorite'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Convex queries and mutations
-  const allUserRecipes = useQuery(api.recipes.getAllUserRecipes, { userId });
+  // Convex queries and mutations - skip if no userId
+  const allUserRecipes = useQuery(api.recipes.getAllUserRecipes, userId ? { userId } : "skip");
   const updateRecipeStatus = useMutation(api.recipes.updateRecipeStatus);
   const removeFromCollection = useMutation(api.recipes.removeFromUserRecipes);
 
@@ -57,6 +57,7 @@ export function RecipeList({ userId }: RecipeListProps) {
 
   // Handle status update
   const handleStatusUpdate = async (userRecipe: UserRecipe, newStatus: 'to_cook' | 'cooked' | 'favorite') => {
+    if (!userId) return;
     try {
       await updateRecipeStatus({
         userId,
@@ -71,6 +72,7 @@ export function RecipeList({ userId }: RecipeListProps) {
 
   // Handle recipe removal
   const handleRemoveRecipe = async (userRecipe: UserRecipe) => {
+    if (!userId) return;
     if (!confirm("Are you sure you want to remove this recipe from your collection?")) {
       return;
     }
@@ -88,6 +90,7 @@ export function RecipeList({ userId }: RecipeListProps) {
 
   // Handle rating update
   const handleRatingUpdate = async (userRecipe: UserRecipe, rating: number) => {
+    if (!userId) return;
     try {
       await updateRecipeStatus({
         userId,
